@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; connect-src 'none';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quartier Caisse</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-block">
+        <div class="brand-mark">QC</div>
+        <div>
+          <div class="brand-title">Quartier Caisse</div>
+          <div class="brand-subtitle" data-i18n="brandSubtitle">Epicerie de quartier</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Navigation principale">
+        <button class="nav-item active" type="button" data-view="dashboard" data-i18n="navDashboard">Tableau</button>
+        <button class="nav-item" type="button" data-view="products" data-i18n="navProducts">Produits</button>
+        <button class="nav-item" type="button" data-view="checkout" data-i18n="navCheckout">Encaisser</button>
+        <button class="nav-item" type="button" data-view="sales" data-i18n="navSales">Ventes</button>
+        <button class="nav-item" type="button" data-view="settings" data-i18n="navSettings">Reglages</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-dot" id="offlineDot"></div>
+        <span id="statusText" data-i18n="statusReady">Pret hors-ligne</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" data-i18n="appType">Application desktop Electron</p>
+          <h1 id="viewTitle">Tableau de bord</h1>
+        </div>
+        <div class="topbar-actions">
+          <select id="languageSelect" class="select" aria-label="Langue">
+            <option value="fr">FR</option>
+            <option value="en">EN</option>
+          </select>
+          <button id="themeButton" class="icon-button" type="button" title="Theme">Theme</button>
+          <button id="quickSaleButton" class="primary-button" type="button" data-i18n="quickSale">Nouvelle vente</button>
+        </div>
+      </header>
+
+      <section id="toast" class="toast" hidden></section>
+
+      <section class="view active" id="view-dashboard" aria-labelledby="viewTitle">
+        <div class="metrics-grid">
+          <article class="metric">
+            <span data-i18n="metricRevenue">CA aujourd'hui</span>
+            <strong id="todayRevenue">0,00 EUR</strong>
+            <small id="revenueDelta">0,00 EUR</small>
+          </article>
+          <article class="metric">
+            <span data-i18n="metricSales">Ventes</span>
+            <strong id="todaySales">0</strong>
+            <small data-i18n="metricSalesHelp">tickets aujourd'hui</small>
+          </article>
+          <article class="metric">
+            <span data-i18n="metricBasket">Panier moyen</span>
+            <strong id="averageBasket">0,00 EUR</strong>
+            <small data-i18n="metricBasketHelp">TTC</small>
+          </article>
+          <article class="metric">
+            <span data-i18n="metricCatalog">Catalogue</span>
+            <strong id="productCount">0</strong>
+            <small data-i18n="metricCatalogHelp">produits locaux</small>
+          </article>
+        </div>
+
+        <div class="content-grid two-columns">
+          <section class="panel">
+            <div class="panel-header">
+              <h2 data-i18n="topProducts">Meilleures ventes</h2>
+            </div>
+            <div id="topProductsList" class="list-stack empty-list"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h2 data-i18n="lowStock">Stock a surveiller</h2>
+            </div>
+            <div id="lowStockList" class="list-stack empty-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-products">
+        <div class="workspace-grid products-grid">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 data-i18n="productFormTitle">Fiche produit</h2>
+                <p data-i18n="productFormHelp">OpenFoodFacts pre-remplit les infos, le prix reste celui du magasin.</p>
+              </div>
+              <button id="resetProductForm" class="secondary-button" type="button" data-i18n="reset">Reset</button>
+            </div>
+
+            <form id="productForm" class="form-grid">
+              <input type="hidden" id="productId">
+              <label>
+                <span data-i18n="barcode">Code-barres</span>
+                <div class="inline-field">
+                  <input id="productBarcode" type="text" inputmode="numeric" autocomplete="off">
+                  <button id="lookupButton" type="button" class="secondary-button" data-i18n="lookup">Chercher</button>
+                </div>
+              </label>
+              <label>
+                <span data-i18n="name">Nom</span>
+                <input id="productName" type="text" required>
+              </label>
+              <label>
+                <span data-i18n="brand">Marque</span>
+                <input id="productBrand" type="text">
+              </label>
+              <label>
+                <span data-i18n="category">Categorie</span>
+                <input id="productCategory" type="text">
+              </label>
+              <label>
+                <span data-i18n="price">Prix TTC</span>
+                <input id="productPrice" type="text" inputmode="decimal" required placeholder="2,50">
+              </label>
+              <label>
+                <span data-i18n="tax">TVA %</span>
+                <input id="productTax" type="text" inputmode="decimal" value="5,5">
+              </label>
+              <label>
+                <span data-i18n="stock">Stock</span>
+                <input id="productStock" type="text" inputmode="decimal" placeholder="optionnel">
+              </label>
+              <label>
+                <span data-i18n="imageUrl">Image URL</span>
+                <input id="productImage" type="url">
+              </label>
+              <div id="lookupResult" class="lookup-result" hidden></div>
+              <button id="saveProductButton" class="primary-button wide" type="submit" data-i18n="saveProduct">Enregistrer le produit</button>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 data-i18n="catalogTitle">Catalogue</h2>
+                <p id="catalogCount">0 produit</p>
+              </div>
+              <button id="exportProductsButton" class="secondary-button" type="button" data-i18n="exportCsv">Export CSV</button>
+            </div>
+            <input id="productSearch" class="search-input" type="search" data-i18n-placeholder="searchProduct" placeholder="Rechercher un produit">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="name">Nom</th>
+                    <th data-i18n="barcode">Code-barres</th>
+                    <th data-i18n="price">Prix TTC</th>
+                    <th data-i18n="stock">Stock</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="productsTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-checkout">
+        <div class="workspace-grid checkout-grid">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 data-i18n="addToCart">Ajouter au panier</h2>
+                <p data-i18n="checkoutHelp">Le catalogue local reste disponible sans Internet.</p>
+              </div>
+            </div>
+            <label class="field-label">
+              <span data-i18n="scanBarcode">Scanner / saisir un code-barres</span>
+              <div class="inline-field">
+                <input id="saleBarcode" type="text" inputmode="numeric" autocomplete="off">
+                <button id="addBarcodeButton" class="primary-button" type="button" data-i18n="add">Ajouter</button>
+              </div>
+            </label>
+            <input id="saleSearch" class="search-input" type="search" data-i18n-placeholder="searchCatalog" placeholder="Rechercher dans le catalogue">
+            <div id="quickProducts" class="quick-products"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 data-i18n="currentTicket">Ticket en cours</h2>
+                <p id="cartCount">0 article</p>
+              </div>
+              <button id="clearCartButton" class="secondary-button" type="button" data-i18n="clear">Vider</button>
+            </div>
+            <div class="table-wrap cart-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="product">Produit</th>
+                    <th data-i18n="qty">Qte</th>
+                    <th data-i18n="price">Prix</th>
+                    <th data-i18n="total">Total</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="cartBody"></tbody>
+              </table>
+            </div>
+            <div class="totals-box">
+              <div><span data-i18n="subtotal">HT</span><strong id="cartSubtotal">0,00 EUR</strong></div>
+              <div><span data-i18n="vat">TVA</span><strong id="cartTax">0,00 EUR</strong></div>
+              <div class="grand-total"><span data-i18n="totalTtc">TTC</span><strong id="cartTotal">0,00 EUR</strong></div>
+            </div>
+            <div class="sale-options">
+              <label>
+                <span data-i18n="payment">Paiement</span>
+                <select id="paymentMethod" class="select">
+                  <option value="cash" data-i18n="paymentCash">Especes</option>
+                  <option value="card" data-i18n="paymentCard">Carte</option>
+                  <option value="other" data-i18n="paymentOther">Autre</option>
+                </select>
+              </label>
+              <label>
+                <span data-i18n="note">Note</span>
+                <input id="saleNote" type="text">
+              </label>
+            </div>
+            <button id="validateSaleButton" class="primary-button wide" type="button" data-i18n="validateSale">Valider la vente</button>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-sales">
+        <div class="workspace-grid sales-grid">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 data-i18n="salesHistory">Historique</h2>
+                <p data-i18n="salesHistoryHelp">Tickets et exports comptables.</p>
+              </div>
+              <div class="button-row">
+                <button id="exportSalesButton" class="secondary-button" type="button" data-i18n="exportCsv">Export CSV</button>
+                <button id="exportReportButton" class="secondary-button" type="button" data-i18n="exportPdf">Export PDF</button>
+              </div>
+            </div>
+            <div class="filter-row">
+              <input id="salesDate" type="date">
+              <input id="salesSearch" type="search" data-i18n-placeholder="searchTicket" placeholder="Ticket ou paiement">
+            </div>
+            <div id="salesList" class="tickets-list"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 data-i18n="ticketDetail">Detail du ticket</h2>
+                <p id="selectedTicketHelp" data-i18n="selectTicket">Selectionnez une vente.</p>
+              </div>
+              <button id="exportReceiptButton" class="secondary-button" type="button" data-i18n="ticketPdf" disabled>Ticket PDF</button>
+            </div>
+            <div id="saleDetail" class="sale-detail empty-state" data-i18n="noTicketSelected">Aucun ticket selectionne.</div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="content-grid two-columns">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 data-i18n="preferences">Preferences</h2>
+                <p data-i18n="preferencesHelp">Ces choix sont conserves au prochain demarrage.</p>
+              </div>
+            </div>
+            <div class="settings-list">
+              <label class="setting-row">
+                <span data-i18n="language">Langue</span>
+                <select id="settingsLanguage" class="select">
+                  <option value="fr">Francais</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+              <label class="setting-row">
+                <span data-i18n="theme">Theme</span>
+                <select id="settingsTheme" class="select">
+                  <option value="light" data-i18n="themeLight">Clair</option>
+                  <option value="dark" data-i18n="themeDark">Sombre</option>
+                </select>
+              </label>
+              <label class="setting-row">
+                <span data-i18n="closeToTray">Fermer vers le tray</span>
+                <input id="closeToTray" type="checkbox">
+              </label>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 data-i18n="backupTitle">Sauvegarde</h2>
+                <p data-i18n="backupHelp">Copie ou restaure la base SQLite locale.</p>
+              </div>
+            </div>
+            <div class="button-column">
+              <button id="backupButton" class="secondary-button" type="button" data-i18n="backupCreate">Creer une sauvegarde</button>
+              <button id="restoreButton" class="danger-button" type="button" data-i18n="backupRestore">Restaurer une sauvegarde</button>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
